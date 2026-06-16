@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>演算法與資料結構答題遊戲</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101215;
+      --panel: #191d23;
+      --panel-2: #232936;
+      --line: #354050;
+      --text: #eef3f8;
+      --muted: #adbac9;
+      --accent: #77c7ff;
+      --good: #67e39b;
+      --bad: #ff7f8a;
+      --warn: #ffd166;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+    }
+
+    button, input {
+      color: inherit;
+      font: inherit;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 285px minmax(0, 1fr);
+    }
+
+    aside {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: auto;
+      border-right: 1px solid var(--line);
+      background: #15181e;
+      padding: 24px 18px;
+    }
+
+    main {
+      padding: 28px;
+      display: grid;
+      align-content: start;
+      gap: 18px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 23px;
+      line-height: 1.25;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .stats {
+      display: grid;
+      gap: 10px;
+      margin: 22px 0;
+    }
+
+    .stat {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 24px;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .filters {
+      display: grid;
+      gap: 8px;
+    }
+
+    .filter,
+    .btn {
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+
+    .filter {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      background: transparent;
+    }
+
+    .filter.active,
+    .filter:hover {
+      border-color: var(--accent);
+      background: rgba(119, 199, 255, .12);
+    }
+
+    .filter small {
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .toolbar,
+    .card {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: 8px;
+    }
+
+    .toolbar {
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar h2 {
+      margin: 0 0 6px;
+      font-size: 18px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #081018;
+      font-weight: 700;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      border-radius: 999px;
+      padding: 4px 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .question-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 18px 0;
+    }
+
+    .question {
+      padding: 18px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .question h3 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+    }
+
+    pre {
+      margin: 0;
+      overflow: auto;
+      border: 1px solid var(--line);
+      background: #101419;
+      border-radius: 8px;
+      padding: 14px;
+      line-height: 1.5;
+      color: #dce8f5;
+      font-family: "Cascadia Mono", Consolas, monospace;
+      font-size: 14px;
+    }
+
+    .options,
+    .fills {
+      display: grid;
+      gap: 10px;
+    }
+
+    .option {
+      display: grid;
+      grid-template-columns: 38px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+      width: 100%;
+      border: 1px solid var(--line);
+      background: #171b21;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: left;
+      line-height: 1.55;
+      cursor: pointer;
+    }
+
+    .letter {
+      display: inline-grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .option.selected {
+      border-color: var(--accent);
+      background: rgba(119, 199, 255, .12);
+    }
+
+    .option.correct,
+    .fill-row.correct input {
+      border-color: var(--good);
+      background: rgba(103, 227, 155, .12);
+    }
+
+    .option.wrong,
+    .fill-row.wrong input {
+      border-color: var(--bad);
+      background: rgba(255, 127, 138, .12);
+    }
+
+    .fill-row {
+      display: grid;
+      grid-template-columns: 80px minmax(0, 1fr);
+      align-items: center;
+      gap: 10px;
+    }
+
+    .fill-row label {
+      color: var(--muted);
+    }
+
+    .fill-row input {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: #11161d;
+      border-radius: 8px;
+      padding: 12px;
+      font-family: "Cascadia Mono", Consolas, monospace;
+    }
+
+    .feedback {
+      display: none;
+      border: 1px solid var(--line);
+      background: #15181d;
+      border-radius: 8px;
+      padding: 14px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .feedback.show { display: block; }
+    .feedback .good { color: var(--good); }
+    .feedback .bad { color: var(--bad); }
+
+    .question-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+      aside {
+        position: static;
+        height: auto;
+      }
+      main { padding: 18px; }
+      .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 560px) {
+      .filters { grid-template-columns: 1fr; }
+      .question h3 { font-size: 17px; }
+      .question-head,
+      .fill-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside>
+      <h1>演算法題庫</h1>
+      <p>遞迴、回溯、碎形、圖形、BFS/DFS 與 Python 程式填空。錯題會反覆練習到全對。</p>
+      <section class="stats">
+        <div class="stat"><strong id="score">0</strong><span>答對題數</span></div>
+        <div class="stat"><strong id="accuracy">0%</strong><span>正確率</span></div>
+        <div class="stat"><strong id="streak">0</strong><span>連續答對</span></div>
+      </section>
+      <nav class="filters" id="filters" aria-label="題目分類"></nav>
+    </aside>
+
+    <main>
+      <section class="toolbar">
+        <div>
+          <h2 id="poolTitle">全部題目</h2>
+          <span class="badge" id="poolMeta">0 題</span>
+        </div>
+        <div class="actions">
+          <button class="btn" id="shuffleBtn">隨機出題</button>
+          <button class="btn" id="resetBtn">重設進度</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="question-head">
+          <span class="badge" id="categoryBadge">分類</span>
+          <span class="badge" id="progressBadge">第 0 / 0 題</span>
+        </div>
+        <div class="question">
+          <h3 id="questionText"></h3>
+          <pre id="codeBlock" hidden></pre>
+          <div class="options" id="options"></div>
+          <div class="fills" id="fills"></div>
+          <div class="feedback" id="feedback"></div>
+          <div class="question-actions">
+            <button class="btn" id="markBtn">加入錯題複習</button>
+            <div class="actions">
+              <button class="btn" id="prevBtn">上一題</button>
+              <button class="btn primary" id="submitBtn">送出答案</button>
+              <button class="btn" id="nextBtn">下一題</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const mc = [
+      [1, "遞迴與分治", "C", "費波納契 (Fibonacci) 數列在描述兔子生長時，下列哪一項「不屬於」其設定的生長規則？", ["最初有一對剛出生的小兔子", "小兔子經過一個月後就會成為成兔", "兔子有固定的壽命限制，會自然死亡", "一對成兔每個月都會生出一對新的小兔子"], "Fibonacci 兔子模型假設兔子不會死亡，沒有固定壽命限制。"],
+      [2, "遞迴與分治", "B", "在費波納契數列的遞迴公式中，當 n 大於等於 2 時，fib(n) 的計算公式為何？", ["fib(n-1) * 2", "fib(n-1) + fib(n-2)", "fib(n-2) + 2", "fib(n) + fib(n-1)"], "Fibonacci 的每一項是前兩項總和。"],
+      [3, "遞迴與分治", "B", "在費波納契數列中，第 5 個月（fib(5)）的兔子總數為多少對？", ["3 對", "5 對", "8 對", "13 對"], "若 fib(0)=0、fib(1)=1，則 fib(5)=5。"],
+      [4, "遞迴與分治", "B", "解決「河內塔 (Tower of Hanoi)」問題時，必須嚴格遵守三大規則，下列何者為非？", ["每次只能移動一個圓盤", "只能移動木樁最下方的圓盤", "必須保持小的圓盤在大的圓盤上方", "絕對不能把大盤子放在小盤子上面"], "河內塔只能移動最上方圓盤，不是最下方。"],
+      [5, "遞迴與分治", "C", "若要將河內塔的 n 個盤子從來源木樁 (A) 移到目的木樁 (C)，在遞迴的「步驟 1」中，會先將上面的 n-1 個盤子移到哪裡？", ["目的木樁 (C)", "來源木樁 (A) 的最底層", "輔助木樁 (B)", "直接丟棄"], "先把 n-1 個盤子移到輔助木樁，才能移動最大盤。"],
+      [6, "遞迴與分治", "C", "假設河內塔有 n 個圓盤，將其全部移動完成所需的最少移動次數公式為何？", ["n^2", "2n - 1", "2^n - 1", "log2 n"], "河內塔最少移動次數是 2^n - 1。"],
+      [7, "遞迴與分治", "C", "承上題，若依照古印度僧侶的傳說，要移動 64 個金盤的河內塔，大約需要多少年才能完成（假設 1 秒移動 1 次）？", ["137 億年", "5849 年", "5849 億年", "255 年"], "2^64 - 1 秒約為 5849 億年。"],
+      [8, "遞迴與分治", "C", "若有 3 個圓盤的河內塔，將其全數從 A 木樁移動到 C 木樁，總共需要移動幾次？", ["3 次", "5 次", "7 次", "15 次"], "2^3 - 1 = 7。"],
+      [9, "回溯法", "D", "「八皇后 (Eight Queens)」是西洋棋衍生的難題，下列何者「不是」八皇后必須遵守的擺放限制條件？", ["任何兩個皇后不能在同一列 (Row)", "任何兩個皇后不能在同一行 (Column)", "任何兩個皇后不能在同一條對角線上", "皇后必須放置於黑色的格子上"], "八皇后限制列、行、對角線，不限制格子顏色。"],
+      [10, "回溯法", "C", "解決八皇后問題最著名的演算法策略稱為什麼？", ["廣度優先搜尋 (BFS)", "貪婪演算法 (Greedy Algorithm)", "回溯法 (Backtracking)", "泡沫排序法 (Bubble Sort)"], "八皇后典型作法是嘗試、檢查、失敗就回溯。"],
+      [11, "回溯法", "A", "在回溯法的原理解說中，教材使用了什麼生活情境來作為最簡單的隱喻？", ["走迷宮", "排隊買票", "整理撲克牌", "疊盤子"], "回溯法常用走迷宮作比喻：走不通就退回上一個岔路。"],
+      [12, "回溯法", "D", "在 8x8 的西洋棋盤上，八皇后問題總共可以找出幾組不互相攻擊的「解答」？", ["8 組", "12 組", "64 組", "92 組"], "八皇后共有 92 組解。"],
+      [13, "回溯法", "A", "如果將八皇后的棋盤簡化為 4x4 的「四皇后問題」，總共可以得到幾組解答？", ["2 組", "4 組", "8 組", "無解"], "四皇后有 2 組解。"],
+      [14, "回溯法", "B", "程式實作八皇后問題時，若陣列記錄為 queens[2] = 7，其代表的意義為何？", ["第 2 個皇后被吃掉了", "第 2 列 (row 2) 的皇后放在第 7 行 (col 7)", "第 7 列 (row 7) 的皇后放在第 2 行 (col 2)", "棋盤上總共有 7 個皇后"], "索引代表列 row，值代表行 col。"],
+      [15, "碎形與應用", "B", "「碎形 (Fractal)」在藝術與工程界都很有名，它最核心的特點稱為什麼？", ["隨機擴散性", "自我相似性 (Self-similarity)", "單向遞迴性", "空間壓縮性"], "碎形核心是局部和整體具有相似形狀。"],
+      [16, "碎形與應用", "C", "大自然中也存在許多碎形的例子，教材中提到了下列哪一種植物與自然現象？", ["玫瑰與彩虹", "蘋果與閃電", "花椰菜與雪花結晶", "仙人掌與雨滴"], "花椰菜與雪花結晶常被用作碎形例子。"],
+      [17, "碎形與應用", "D", "在 VLSI (大型積體電路) 設計中，最著名的碎形應用代表稱為什麼？", ["謝爾賓斯基三角形 (Sierpinski triangle)", "二元搜尋樹 (Binary Search Tree)", "戴克斯特拉樹 (Dijkstra Tree)", "H-Tree 樹碎形"], "H-Tree 常用於晶片時脈分配。"],
+      [18, "碎形與應用", "C", "為什麼現代 CPU 晶片內部的線路設計會需要使用「H-Tree」碎形結構？", ["為了減少晶片製造的成本", "為了讓外觀看起來對稱美觀", "為了將「時脈偏斜 (Clock Skew)」降低到接近於零", "為了增加電晶體的數量"], "H-Tree 可讓時脈路徑長度接近一致，降低 clock skew。"],
+      [19, "碎形與應用", "A", "若 CPU 晶片內部的導線牽得很亂，導致時脈訊號傳到各節點的時間有早有晚，這種時間差稱為什麼？", ["時脈偏斜 (Clock Skew)", "溢位 (Overflow)", "遞迴延遲 (Recursive Delay)", "死結 (Deadlock)"], "時脈到達不同節點的時間差稱為 Clock Skew。"],
+      [20, "回溯法", "B", "解決「數獨 (Sudoku)」問題，通常也是使用哪一種演算法策略最為有效？", ["廣度優先搜尋", "回溯演算法 (Backtracking)", "氣泡排序法", "戴克斯特拉演算法"], "數獨可透過填入、檢查、撤回的回溯法求解。"],
+      [21, "回溯法", "D", "標準的數獨 (Sudoku) 遊戲有三大嚴格的限制條件，下列何者「不是」其中之一？", ["每行不重複 (Row Constraint)", "每列不重複 (Column Constraint)", "每宮不重複 (Block Constraint)", "每條對角線不重複 (Diagonal Constraint)"], "標準數獨限制行、列、宮，不包含對角線。"],
+      [22, "圖形基礎", "B", "圖形 (Graph) 資料結構主要是由哪兩個基本元素所構成？", ["樹根 (Root) 與葉子 (Leaf)", "頂點 (Vertex) 與邊線 (Edge)", "陣列 (Array) 與指標 (Pointer)", "堆疊 (Stack) 與佇列 (Queue)"], "Graph 由 vertex 與 edge 組成。"],
+      [23, "圖形基礎", "B", "在實際應用中，如果將台北捷運各站視為「頂點」，那麼連接各站的鐵軌就是圖形中的什麼？", ["權重", "邊線 (Edge)", "迴圈", "分支"], "連接兩個頂點的關係是邊線。"],
+      [24, "圖形基礎", "C", "如果圖形中的「邊線」上附有數值（例如兩城市之間的距離 900 公里），這種圖形稱為什麼？", ["無向圖形", "有向圖形", "加權圖形 (Weighted Graph)", "完全圖形"], "邊上有數值或成本，就是 weighted graph。"],
+      [25, "圖形基礎", "A", "如果某個圖形關係是「單向」的（例如課程的先修規定，先修微積分才能修線性代數），邊線會加上箭頭，這種圖形稱為什麼？", ["有向圖形 (Directed Graph)", "無向圖形 (Undirected Graph)", "加權圖形 (Weighted Graph)", "循環圖形 (Cyclic Graph)"], "箭頭表示方向，稱為有向圖。"],
+      [26, "圖形基礎", "C", "在有向圖形中，DAG 的全名與意義為何？", ["動態陣列圖形 (Dynamic Array Graph)", "雙向循環圖形 (Dual Acyclic Graph)", "有向無環圖 (Directed Acyclic Graph)", "有方向加權圖 (Directed Assigned Graph)"], "DAG 是 Directed Acyclic Graph，有方向且沒有環。"],
+      [27, "圖形基礎", "B", "為什麼正常的「生活作息圖」（如：起床 -> 刷牙 -> 吃早餐）必須是一個 DAG？", ["因為每個動作都要花費時間 (權重)", "因為作息不能有迴圈，否則會陷入時空輪迴", "因為可以雙向進行", "因為每個動作都需要獨立的節點"], "流程若有循環，就無法形成合理的線性順序。"],
+      [28, "圖形基礎", "B", "針對 DAG (有向無環圖)，我們通常可以對其進行哪一種特殊的排序，以排出合理的線性執行順序？", ["泡沫排序 (Bubble Sort)", "拓樸排序 (Topological Sort)", "插入排序 (Insertion Sort)", "選擇排序 (Selection Sort)"], "DAG 可做拓樸排序。"],
+      [29, "BFS/DFS", "B", "「廣度優先搜尋 (BFS)」演算法的探索特性，最適合用下列哪一種現象來形容？", ["不到黃河心不死", "水波紋的同心圓向外擴散", "閃電的曲折", "隨機跳躍"], "BFS 一層一層向外擴展。"],
+      [30, "BFS/DFS", "B", "在實作廣度優先搜尋 (BFS) 時，為了保證「先發現的節點能先被處理」，必須使用哪一種資料結構？", ["堆疊 (Stack)", "佇列 (Queue)", "二元樹 (Binary Tree)", "字典 (Dictionary)"], "BFS 使用 FIFO 佇列。"],
+      [31, "BFS/DFS", "C", "在 Python 中，為了實作效能極佳的佇列 (Queue) 供 BFS 使用，通常會引入哪一個模組的物件？", ["math.queue", "list.stack", "collections.deque", "queue.array"], "collections.deque 可高效從左右端加入/移除。"],
+      [32, "BFS/DFS", "C", "承上題，如果要從 collections.deque 物件的左邊（最前面）取出元素，應使用哪一個方法？", ["pop()", "remove()", "popleft()", "shift()"], "deque.popleft() 從左端取出。"],
+      [33, "BFS/DFS", "B", "在尋找直銷下線或特定朋友（例如尋找 Banana）的網路中，使用廣度優先搜尋 (BFS) 找到目標時，這條路徑保證具有什麼特性？", ["保證是權重最大的一條路", "保證是「最短路徑（經過邊線最少）」", "保證會走遍所有的節點", "保證沒有死胡同"], "在無權重圖中，BFS 找到的是邊數最少的最短路徑。"],
+      [34, "圖形基礎", "B", "若要在 Python 中利用字典 (Dictionary) 建立圖形結構，字典的「鍵 (Key)」與「值 (Value)」通常分別代表什麼？", ["鍵代表邊線，值代表權重", "鍵代表頂點，值代表相鄰的頂點串列", "鍵代表權重，值代表頂點", "鍵代表起點，值代表終點的單一字串"], "常見 adjacency list 寫法是 {頂點: [相鄰頂點]}。"],
+      [35, "圖形基礎", "C", "在將「迷宮」轉化為圖形理論的問題時，迷宮中「可以走的格子」代表圖形中的什麼元素？", ["邊線 (Edge)", "權重 (Weight)", "頂點 (Vertex)", "迴圈 (Cycle)"], "可走格子可視為節點/頂點。"],
+      [36, "BFS/DFS", "B", "若使用 BFS 演算法來「走迷宮」，當搜尋到終點座標時，這代表我們找到了什麼？", ["迷宮的最長死路", "步數最少的「最短路徑」", "迷宮中所有的牆壁位置", "迷宮的中心點"], "BFS 在無權重迷宮中可找到最短步數路徑。"],
+      [37, "BFS/DFS", "C", "「深度優先搜尋 (DFS)」演算法的探索特性，最適合用下列哪一句話來形容？", ["同心圓擴散", "先進先出，層層遞進", "不到黃河心不死，走到死胡同再折返", "尋找最短路徑的唯一解法"], "DFS 會沿一條路深入到底，再回頭。"],
+      [38, "BFS/DFS", "A", "在 DFS 中，當走到死胡同無路可走時，會退回到上一個有其他分支的節點，這個動作稱為什麼？", ["回溯 (Backtracking)", "拓樸 (Topological Sort)", "擴散 (Spreading)", "彈出 (Pop-out)"], "走不通再退回上一層，就是回溯。"],
+      [39, "BFS/DFS", "B", "實作深度優先搜尋 (DFS) 時，其核心運作必須依賴哪一種資料結構來記錄路徑？", ["佇列 (Queue)", "堆疊 (Stack)", "陣列 (Array)", "字典 (Dictionary)"], "DFS 使用 LIFO 堆疊，也可由遞迴呼叫堆疊實現。"],
+      [40, "BFS/DFS", "C", "堆疊 (Stack) 的資料存取特性為下列何者？", ["先進先出 (FIFO)", "隨機存取 (Random Access)", "後進先出 (LIFO)", "鍵值對應 (Key-Value)"], "Stack 是後進先出。"],
+      [41, "BFS/DFS", "C", "在 Python 程式實作 DFS 時，除了手動建立 Stack 外，最優雅且常見的寫法是利用函數的什麼特性？", ["無窮迴圈 (While True)", "雙層 for 迴圈", "遞迴 (Recursion) 呼叫自己", "Lambda 匿名函數"], "遞迴版 DFS 使用系統呼叫堆疊。"],
+      [42, "BFS/DFS", "A", "如果你的目標是「盡快找出離起點最近的目標（最短路徑）」，你應該選擇哪一種圖形演算法？", ["廣度優先搜尋 (BFS)", "深度優先搜尋 (DFS)", "回溯法", "拓樸排序"], "無權重最短路徑優先選 BFS。"],
+      [43, "BFS/DFS", "C", "對於同一個圖形，BFS 走訪的節點順序與 DFS 走訪的節點順序通常會？", ["完全一樣", "完全相反", "截然不同", "只差最後一個節點"], "BFS 按層，DFS 按深度，走訪順序通常不同。"],
+      [44, "圖形基礎", "C", "在迷宮問題中，我們將二維陣列的哪種格子轉化為圖形中的「頂點」？", ["代表牆壁的灰色格子", "代表起點的唯一格子", "所有可以行走的黃色格子", "迷宮外的空白區域"], "所有可走格子都可視為圖形頂點。"],
+      [45, "BFS/DFS", "B", "使用遞迴方式遍歷所有圖形節點，最可能是下列哪一種演算法的實作？", ["廣度優先搜尋 (BFS)", "深度優先搜尋 (DFS)", "氣泡排序法 (Bubble Sort)", "二分搜尋法 (Binary Search)"], "遞迴走訪圖形節點常是 DFS。"],
+      [46, "BFS/DFS", "B", "在 collections.deque 所建立的雙向佇列中，與 popleft() 從左邊拿出元素相對，若要從「右邊（最後端）」拿出元素，應使用什麼方法？", ["popright()", "pop()", "remove_last()", "dequeue()"], "deque.pop() 從右端取出元素。"],
+      [47, "圖形基礎", "C", "下列何者「不是」圖形 (Graph) 在真實世界中的應用實例？", ["臉書的社群交友圈", "Google Maps 的導航系統", "單純由小到大排序的一維學生成績陣列", "大學排課的先修科目規定"], "排序後的一維陣列不是典型圖形關係。"],
+      [48, "圖形基礎", "C", "關於「有向圖形 (Directed Graph)」，如果 A 指向 B，代表什麼意思？", ["B 也必定指向 A", "A 與 B 的距離為 0", "A 到 B 之間有單向關係，但 B 不一定能直接到 A", "A 與 B 之間是無環圖"], "有向邊 A→B 不代表 B→A。"],
+      [49, "BFS/DFS", "B", "為了避免 BFS 或 DFS 在搜尋圖形時陷入無限迴圈（例如重複拜訪互相相連的節點 A 和 B），程式實作上通常會怎麼做？", ["限制迴圈執行次數為 10 次", "建立一個清單來記錄「已經拜訪過」的節點", "隨機刪除一些邊線", "將所有有向圖變成無向圖"], "visited 記錄可避免重複拜訪造成無限循環。"],
+      [50, "遞迴與分治", "C", "下列哪一種經典演算法利用了「將大問題不斷切半成小問題」的「分治法 (Divide and Conquer)」與「遞迴」精神？", ["順序搜尋法", "廣度優先搜尋 (BFS)", "河內塔演算法 (Tower of Hanoi)", "泡沫排序法"], "河內塔將 n 個盤問題拆成 n-1 個盤的子問題。"]
+    ];
+
+    const fills = [
+      [51, "程式填空", "費波納契數列 (Fibonacci Sequence) 的遞迴實作", "費波納契數列是遞迴演算法的經典入門。數列的第 0 項為 0，第 1 項為 1。從第 2 項開始，每一項都是前兩項的總和。", `def fib(n):
+    ''' 計算 Fibonacci number '''
+    if n == 0:
+        return 0
+    elif n == 1:
+        return 1
+    else:
+        return ________(1) + ________(2)`, [["fib(n-1)"], ["fib(n-2)"]], "遞迴公式是 fib(n) = fib(n-1) + fib(n-2)。"],
+      [52, "程式填空", "八皇后演算法 (Eight Queens) 衝突檢查", "queens 的索引代表列(row)，值代表行(col)。請補齊判斷是否衝突的邏輯。", `def is_OK(row, col):
+    ''' 檢查是否可以放在此 row, col 位置 '''
+    for i in range(1, row + 1):
+        if (queens[row - i] == ________(1) or
+            queens[row - i] == col - i or
+            queens[row - i] == ________(2)):
+            return False
+    return True`, [["col"], ["col+i"]], "同行是 col；右上角斜線是 col + i。"],
+      [53, "程式填空", "八皇后演算法 (Eight Queens) 遞迴與回溯", "找到安全位置後遞迴處理下一列；找不到就回傳 False 讓上一層回溯。", `def solve(row):
+    ''' 從特定 row 列開始找尋皇后的位置 '''
+    if row == size:
+        return True
+    for col in range(size):
+        queens[row] = col
+        if is_OK(row, col) and solve(________(1)):
+            return True
+    return ________(2)`, [["row+1"], ["False"]], "下一列是 row + 1；所有 col 都失敗時回傳 False。"],
+      [54, "程式填空", "數獨問題 (Sudoku) 的回溯法解題", "嘗試填入 1~9，若後續無解就撤回剛才填入的數字。", `def backtrack(board):
+    for row in range(9):
+        for col in range(9):
+            if board[row][col] == ".":
+                for num in map(str, range(1, 10)):
+                    if is_valid(board, row, col, num):
+                        board[row][col] = ________(1)
+                        if backtrack(board):
+                            return True
+                        board[row][col] = ________(2)
+                return False
+    return True`, [["num"], ["\".\"", "'.'"]], "先暫時填入 num；失敗時將格子恢復成空字元 '.'。"],
+      [55, "程式填空", "圖形理論 (Graph) BFS 的佇列初始化", "BFS 需要 FIFO 佇列，在 Python 常用 collections.deque。", `from collections import ________(1)
+
+def bfs(graph, start):
+    visited = []
+    queue = ________(2)([start])`, [["deque"], ["deque"]], "deque 是雙向佇列，適合 BFS。"],
+      [56, "程式填空", "圖形理論 (Graph) BFS 的佇列操作與擴展", "BFS 從左端取出節點，將鄰居加入右端。", `while queue:
+    node = queue.________(1)()
+    if node not in visited:
+        visited.append(node)
+        for neighbor in graph[________(2)]:
+            if neighbor not in visited:
+                queue.________(3)(neighbor)`, [["popleft"], ["node"], ["append"]], "popleft() 取出最早進入的節點；append() 將新節點加到右端。"],
+      [57, "程式填空", "圖形理論 (Graph) DFS 的堆疊實作（非遞迴）", "DFS 使用 LIFO 堆疊，Python list 的 pop/append 很適合。", `def dfs_stack(graph, start):
+    visited = []
+    stack = [start]
+    while stack:
+        node = stack.________(1)()
+        if node not in visited:
+            visited.append(node)
+            for neighbor in graph[node]:
+                stack.________(2)(neighbor)
+    return visited`, [["pop"], ["append"]], "stack.pop() 從頂端取出；append() 將鄰居推入堆疊頂部。"],
+      [58, "程式填空", "圖形理論 (Graph) DFS 的遞迴實作", "遞迴 DFS 會遍歷目前節點的所有相鄰節點，並呼叫自己深入搜尋。", `def dfs_recursive(graph, node, visited=None):
+    if visited is None:
+        visited = []
+    if node not in visited:
+        visited.append(node)
+        for neighbor in ________(1):
+            ________(2)(graph, neighbor, visited)
+    return visited`, [["graph[node]"], ["dfs_recursive"]], "相鄰節點在 graph[node]；遞迴呼叫函式本身 dfs_recursive。"],
+      [59, "程式填空", "走迷宮演算法 - 判斷終點與最短路徑", "BFS 佇列中存放路徑，遇到終點就回傳最短路徑。", `from collections import deque
+
+def solve_maze(graph, start, end):
+    queue = deque([[start]])
+    visited = set([start])
+    while queue:
+        path = queue.popleft()
+        node = path[-1]
+        if node == ________(1):
+            return path
+        for neighbor in graph[node]:
+            if neighbor not in visited:
+                visited.add(neighbor)
+                new_path = list(path)
+                new_path.________(2)(neighbor)
+                queue.append(new_path)`, [["end"], ["append"]], "終點變數是 end；把新節點加到路徑尾端用 append。"]
+    ];
+
+    const questions = [
+      ...mc.map(([id, category, answer, text, labels, explanation]) => ({
+        id,
+        type: "single",
+        category,
+        text,
+        options: Object.fromEntries(labels.map((label, index) => [String.fromCharCode(65 + index), label])),
+        answer: [answer],
+        explanation
+      })),
+      ...fills.map(([id, category, title, text, code, blanks, explanation]) => ({
+        id,
+        type: "fill",
+        category,
+        text: `${title}\n${text}`,
+        code,
+        blanks,
+        explanation
+      }))
+    ];
+
+    const state = {
+      filter: "全部",
+      order: questions.map(q => q.id),
+      current: 0,
+      selected: new Set(),
+      fillValues: [],
+      answered: new Map(),
+      review: new Set(),
+      reviewMode: false,
+      reviewQueue: [],
+      stats: { correct: 0, total: 0, streak: 0 }
+    };
+
+    const el = {
+      filters: document.getElementById("filters"),
+      score: document.getElementById("score"),
+      accuracy: document.getElementById("accuracy"),
+      streak: document.getElementById("streak"),
+      poolTitle: document.getElementById("poolTitle"),
+      poolMeta: document.getElementById("poolMeta"),
+      categoryBadge: document.getElementById("categoryBadge"),
+      progressBadge: document.getElementById("progressBadge"),
+      questionText: document.getElementById("questionText"),
+      codeBlock: document.getElementById("codeBlock"),
+      options: document.getElementById("options"),
+      fills: document.getElementById("fills"),
+      feedback: document.getElementById("feedback"),
+      markBtn: document.getElementById("markBtn"),
+      prevBtn: document.getElementById("prevBtn"),
+      nextBtn: document.getElementById("nextBtn"),
+      submitBtn: document.getElementById("submitBtn"),
+      shuffleBtn: document.getElementById("shuffleBtn"),
+      resetBtn: document.getElementById("resetBtn")
+    };
+
+    const normalize = value => value.trim().replace(/\s+/g, "");
+
+    function categories() {
+      const counts = new Map([["全部", questions.length]]);
+      questions.forEach(q => counts.set(q.category, (counts.get(q.category) || 0) + 1));
+      return [...counts.entries()];
+    }
+
+    function pool() {
+      const base = state.reviewMode
+        ? questions.filter(q => state.reviewQueue.includes(q.id))
+        : state.filter === "全部"
+          ? questions
+          : questions.filter(q => q.category === state.filter);
+      const byId = new Map(base.map(q => [q.id, q]));
+      return state.order.map(id => byId.get(id)).filter(Boolean);
+    }
+
+    function currentQuestion() {
+      return pool()[state.current];
+    }
+
+    function renderFilters() {
+      el.filters.innerHTML = "";
+      categories().forEach(([category, count]) => {
+        const button = document.createElement("button");
+        button.className = `filter${state.filter === category && !state.reviewMode ? " active" : ""}`;
+        button.innerHTML = `<span>${category}</span><small>${count}</small>`;
+        button.addEventListener("click", () => {
+          state.filter = category;
+          state.reviewMode = false;
+          state.current = 0;
+          clearSelection();
+          render();
+        });
+        el.filters.appendChild(button);
+      });
+    }
+
+    function render() {
+      renderFilters();
+      renderStats();
+      const list = pool();
+      if (state.current >= list.length) state.current = Math.max(0, list.length - 1);
+      const q = currentQuestion();
+      const record = state.answered.get(q.id);
+
+      el.poolTitle.textContent = state.reviewMode ? "錯題複習" : state.filter === "全部" ? "全部題目" : state.filter;
+      el.poolMeta.textContent = `${list.length} 題`;
+      el.categoryBadge.textContent = `${q.category} · #${q.id} · ${q.type === "fill" ? "填空" : "單選"}`;
+      el.progressBadge.textContent = `第 ${state.current + 1} / ${list.length} 題`;
+      el.questionText.textContent = q.text;
+      el.options.innerHTML = "";
+      el.fills.innerHTML = "";
+      el.feedback.className = "feedback";
+      el.feedback.innerHTML = "";
+
+      if (q.code) {
+        el.codeBlock.hidden = false;
+        el.codeBlock.textContent = q.code;
+      } else {
+        el.codeBlock.hidden = true;
+        el.codeBlock.textContent = "";
+      }
+
+      if (q.type === "fill") {
+        renderFill(q, record);
+      } else {
+        renderOptions(q, record);
+      }
+
+      el.submitBtn.disabled = Boolean(record) || !hasSelection(q);
+      el.submitBtn.style.display = record ? "none" : "";
+      el.nextBtn.style.display = record ? "" : "none";
+      el.nextBtn.textContent = nextButtonLabel();
+      el.prevBtn.disabled = state.current === 0;
+      el.markBtn.textContent = state.review.has(q.id) ? "已加入錯題複習" : "加入錯題複習";
+      if (record) showFeedback(q, record.correct, record);
+    }
+
+    function renderOptions(q, record) {
+      Object.entries(q.options).forEach(([letter, label]) => {
+        const button = document.createElement("button");
+        button.className = "option";
+        button.dataset.letter = letter;
+        button.innerHTML = `<span class="letter">${letter}</span><span>${label}</span>`;
+        button.addEventListener("click", () => toggleOption(letter));
+        el.options.appendChild(button);
+      });
+      paintOptions(q, record);
+    }
+
+    function renderFill(q, record) {
+      state.fillValues = state.fillValues.length === q.blanks.length ? state.fillValues : Array(q.blanks.length).fill("");
+      q.blanks.forEach((blank, index) => {
+        const row = document.createElement("div");
+        row.className = "fill-row";
+        row.dataset.index = index;
+        row.innerHTML = `<label>空格 ${index + 1}</label><input autocomplete="off" spellcheck="false" placeholder="輸入程式片段" />`;
+        const input = row.querySelector("input");
+        input.value = record ? record.selected[index] || "" : state.fillValues[index] || "";
+        input.disabled = Boolean(record);
+        input.addEventListener("input", () => {
+          state.fillValues[index] = input.value;
+          el.submitBtn.disabled = !hasSelection(q);
+        });
+        el.fills.appendChild(row);
+      });
+      paintFills(q, record);
+    }
+
+    function toggleOption(letter) {
+      const q = currentQuestion();
+      if (state.answered.has(q.id)) return;
+      state.selected = new Set([letter]);
+      el.submitBtn.disabled = false;
+      paintOptions(q);
+    }
+
+    function paintOptions(q, record) {
+      [...el.options.children].forEach(button => {
+        const letter = button.dataset.letter;
+        button.className = "option";
+        if (!record && state.selected.has(letter)) button.classList.add("selected");
+        if (record) {
+          if (q.answer.includes(letter)) button.classList.add("correct");
+          if (record.selected.includes(letter) && !q.answer.includes(letter)) button.classList.add("wrong");
+        }
+      });
+    }
+
+    function paintFills(q, record) {
+      if (!record) return;
+      [...el.fills.children].forEach((row, index) => {
+        row.classList.remove("correct", "wrong");
+        row.classList.add(record.perBlank[index] ? "correct" : "wrong");
+      });
+    }
+
+    function hasSelection(q) {
+      if (q.type === "fill") {
+        return state.fillValues.length === q.blanks.length && state.fillValues.every(v => v.trim());
+      }
+      return state.selected.size > 0;
+    }
+
+    function submit() {
+      const q = currentQuestion();
+      if (!q || state.answered.has(q.id)) return;
+      let selected;
+      let correct;
+      let perBlank = [];
+
+      if (q.type === "fill") {
+        selected = state.fillValues.map(v => v.trim());
+        perBlank = q.blanks.map((accepted, index) => accepted.some(ans => normalize(ans) === normalize(selected[index] || "")));
+        correct = perBlank.every(Boolean);
+      } else {
+        selected = [...state.selected];
+        correct = selected[0] === q.answer[0];
+      }
+
+      state.answered.set(q.id, { selected, correct, perBlank });
+      state.stats.total += 1;
+      if (correct) {
+        state.stats.correct += 1;
+        state.stats.streak += 1;
+        state.review.delete(q.id);
+      } else {
+        state.stats.streak = 0;
+        state.review.add(q.id);
+      }
+      el.submitBtn.style.display = "none";
+      el.nextBtn.style.display = "";
+      if (q.type === "fill") paintFills(q, state.answered.get(q.id));
+      else paintOptions(q, state.answered.get(q.id));
+      showFeedback(q, correct, state.answered.get(q.id));
+      renderStats();
+    }
+
+    function showFeedback(q, correct, record) {
+      let correctText;
+      if (q.type === "fill") {
+        correctText = q.blanks.map((blank, index) => `空格 ${index + 1}: ${blank[0]}`).join("、");
+      } else {
+        correctText = q.answer.map(a => `${a}. ${q.options[a]}`).join("、");
+      }
+      el.feedback.className = "feedback show";
+      el.feedback.innerHTML = `<strong class="${correct ? "good" : "bad"}">${correct ? "答對了" : "再看一次"}</strong><br>正確答案：${correctText}<br>${q.explanation}`;
+    }
+
+    function renderStats() {
+      el.score.textContent = state.stats.correct;
+      el.streak.textContent = state.stats.streak;
+      el.accuracy.textContent = state.stats.total ? `${Math.round(state.stats.correct / state.stats.total * 100)}%` : "0%";
+    }
+
+    function clearSelection() {
+      state.selected.clear();
+      state.fillValues = [];
+    }
+
+    function isPoolComplete() {
+      const list = pool();
+      return list.length > 0 && list.every(q => state.answered.has(q.id));
+    }
+
+    function beginReviewRound() {
+      state.reviewMode = true;
+      state.reviewQueue = [...state.review];
+      state.reviewQueue.forEach(id => state.answered.delete(id));
+      state.current = 0;
+      clearSelection();
+      render();
+    }
+
+    function nextButtonLabel() {
+      if (!isPoolComplete()) return "下一題";
+      if (state.review.size) return state.reviewMode ? "再練錯題" : "開始錯題複習";
+      return "全部答對";
+    }
+
+    function next() {
+      if (isPoolComplete()) {
+        if (state.review.size) beginReviewRound();
+        return;
+      }
+      state.current = Math.min(state.current + 1, pool().length - 1);
+      clearSelection();
+      render();
+    }
+
+    function prev() {
+      state.current = Math.max(0, state.current - 1);
+      clearSelection();
+      render();
+    }
+
+    function shuffle() {
+      const ids = questions.map(q => q.id);
+      for (let i = ids.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [ids[i], ids[j]] = [ids[j], ids[i]];
+      }
+      state.order = ids;
+      state.current = 0;
+      clearSelection();
+      render();
+    }
+
+    function reset() {
+      state.current = 0;
+      clearSelection();
+      state.answered.clear();
+      state.review.clear();
+      state.reviewMode = false;
+      state.reviewQueue = [];
+      state.stats = { correct: 0, total: 0, streak: 0 };
+      render();
+    }
+
+    el.submitBtn.addEventListener("click", submit);
+    el.nextBtn.addEventListener("click", next);
+    el.prevBtn.addEventListener("click", prev);
+    el.shuffleBtn.addEventListener("click", shuffle);
+    el.resetBtn.addEventListener("click", reset);
+    el.markBtn.addEventListener("click", () => {
+      const q = currentQuestion();
+      state.review.has(q.id) ? state.review.delete(q.id) : state.review.add(q.id);
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
